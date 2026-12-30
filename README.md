@@ -1,7 +1,7 @@
 # Telegram Ops Bot
 
-**Faisal Ahmed**
-Batch PY12, Arena Web Security
+**Faisal Ahmed**  
+Batch PY12, Arena Web Security  
 Project 07: Event-Driven Telegram Ops Bot with RBAC & Concurrency Lock
 
 This is my Telegram bot for an infrastructure operations team. From a Telegram chat, an authorized admin can check the server's health, start a data pipeline and get the finished CSV report back as a file. Anyone who is not on the admin list is refused, and the attempt is logged.
