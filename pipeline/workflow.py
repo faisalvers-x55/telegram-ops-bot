@@ -1,4 +1,7 @@
-"""Run the three stages in order and return a receipt."""
+"""Run the three stages in order and return a receipt.
+
+Author: Faisal Ahmed
+"""
 
 import asyncio
 import time

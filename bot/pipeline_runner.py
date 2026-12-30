@@ -1,4 +1,7 @@
-"""Make sure only one pipeline runs at a time, and remember its state."""
+"""Make sure only one pipeline runs at a time, and remember its state.
+
+Author: Faisal Ahmed
+"""
 
 import asyncio
 

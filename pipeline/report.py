@@ -1,4 +1,7 @@
-"""Stage 3: build the CSV report from the files accepted into the vault."""
+"""Stage 3: build the CSV report from the files accepted into the vault.
+
+Author: Faisal Ahmed
+"""
 
 import csv
 import json

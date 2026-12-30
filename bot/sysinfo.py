@@ -1,4 +1,7 @@
-"""Collect live information about the machine that runs the bot."""
+"""Collect live information about the machine that runs the bot.
+
+Author: Faisal Ahmed
+"""
 
 import platform
 

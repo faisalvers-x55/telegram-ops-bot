@@ -1,4 +1,7 @@
-"""Role-Based Access Control (RBAC) for every bot handler."""
+"""Role-Based Access Control (RBAC) for every bot handler.
+
+Author: Faisal Ahmed
+"""
 
 import asyncio
 import functools

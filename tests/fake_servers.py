@@ -1,4 +1,7 @@
-"""Small local servers that stand in for Telegram and the source website."""
+"""Small local servers that stand in for Telegram and the source website.
+
+Author: Faisal Ahmed
+"""
 
 import json
 import threading

@@ -1,4 +1,7 @@
-"""Stage 1: collect data from the web and from the inbox folder."""
+"""Stage 1: collect data from the web and from the inbox folder.
+
+Author: Faisal Ahmed
+"""
 
 import asyncio
 import json

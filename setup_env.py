@@ -1,6 +1,8 @@
 """Create the .env file by answering two questions.
 
 The token stays hidden while you paste it, so it cannot appear in a screen recording.
+
+Author: Faisal Ahmed
 """
 
 import re

@@ -1,6 +1,8 @@
 """Telegram ops bot: commands, buttons and background pipeline runs.
 
 Start it from the project folder with:  python bot/bot_controller.py
+
+Author: Faisal Ahmed
 """
 
 import asyncio

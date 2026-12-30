@@ -1,4 +1,7 @@
-"""Load settings from environment variables (.env)."""
+"""Load settings from environment variables (.env).
+
+Author: Faisal Ahmed
+"""
 
 import logging
 import os

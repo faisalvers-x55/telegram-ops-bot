@@ -1,111 +1,96 @@
-# Telegram Ops Bot with RBAC and Concurrency Lock
+# Telegram Ops Bot
 
-**Name:** Faisal Ahmed
+**Faisal Ahmed**
+Batch PY12, Arena Web Security
+Project 07: Event-Driven Telegram Ops Bot with RBAC & Concurrency Lock
 
-**Batch:** PY12, Arena Web Security
+This is my Telegram bot for an infrastructure operations team. From a Telegram chat, an authorized admin can check the server's health, start a data pipeline and get the finished CSV report back as a file. Anyone who is not on the admin list is refused, and the attempt is logged.
 
-**Assignment:** Project 07
+I wrote it in Python with the async version of `python-telegram-bot` (v22). I ran and tested it in GitHub Codespaces on Python 3.14, and it should work on 3.10 or later.
 
-A Telegram bot for an infrastructure team. Authorized administrators can check server health and start a data pipeline from Telegram. The pipeline runs in the background, so the bot keeps answering, and the finished CSV report arrives in the chat with a SHA-256 checksum.
+## Setup
 
-Built with `python-telegram-bot` 22 (async).
+These are the steps I used to run it.
 
-## Bot setup
-
-You need Python 3.10 or newer.
-
-1. In Telegram, open **@BotFather**, send `/newbot` and follow the steps. It gives you a bot token.
-2. Find your numeric Telegram user ID, for example with **@userinfobot**.
-3. Install the packages:
+1. I created the bot with `/newbot` in @BotFather, which gives the token.
+2. I got my numeric Telegram ID from @userinfobot.
+3. Installed the packages:
 
    ```
    pip install -r requirements.txt
    ```
 
-4. Create your `.env` file:
+4. Created the `.env` file. I added a small script for this. It hides the token while it is pasted, so it can't show up in a screen recording:
 
    ```
    python setup_env.py
    ```
 
-   Or copy `.env.example` to `.env` and fill it in by hand.
+   Copying `.env.example` to `.env` and filling it in by hand works too.
 
-5. Start the bot:
+5. Started the bot:
 
    ```
    python bot/bot_controller.py
    ```
 
-6. Open your bot in Telegram and send `/start`. Press Ctrl+C in the terminal to stop the bot.
+When `Application started` appears in the terminal, the bot is ready for `/start`. Ctrl+C stops it.
 
 ## Environment variables
 
-| Variable | Required | Meaning |
+| Variable | Required | Use |
 | --- | --- | --- |
-| `TELEGRAM_BOT_TOKEN` | Yes | Token from @BotFather |
-| `WHITELISTED_ADMINS` | Yes | Numeric user IDs separated by commas, such as `111111,222222` |
-| `SCRAPE_PAGES` | No | Pages to collect, 10 by default |
-| `SCRAPE_DELAY` | No | Seconds between pages, 1.5 by default |
+| `TELEGRAM_BOT_TOKEN` | yes | token from @BotFather |
+| `WHITELISTED_ADMINS` | yes | admin user IDs, separated by commas |
+| `SCRAPE_PAGES` | no | how many pages to collect (default 10) |
+| `SCRAPE_DELAY` | no | seconds to wait between pages (default 1.5) |
 
-`.env` is in `.gitignore` and must never be committed. If a required variable is missing, the program explains which one and stops without a traceback.
+My real `.env` is not in this repository. It is listed in `.gitignore`, and only `.env.example` is committed. If a required variable is missing, the bot prints its name and exits instead of crashing with a traceback.
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `/start` | Confirms that you are authorized and shows the button menu |
-| `/sysinfo` | Shows operating system, architecture, Python version, memory, disk and pipeline state (IDLE or RUNNING) |
-| `/run_pipeline` | Starts the pipeline in the background and sends the CSV report when it is ready |
-| `/help` | Lists the commands |
+- `/start` confirms that the user is an admin and shows the button menu
+- `/sysinfo` shows the OS, architecture, Python version, memory, disk and pipeline state (IDLE or RUNNING)
+- `/run_pipeline` starts the pipeline in the background and sends the CSV when it is done
+- `/help` lists the commands
 
-The menu buttons do the same as the commands and have the same protection. Any other input gets a short help message.
+The menu buttons call the same functions as the commands and go through the same admin check. An unknown command gets the help text.
 
-| Situation | Reply |
-| --- | --- |
-| The sender is not an administrator | `403 Forbidden: Access Denied` |
-| A pipeline is already running | `409 Conflict: Pipeline already running` |
+A user who is not an admin gets `403 Forbidden: Access Denied`. Starting a second pipeline while one is running gives `409 Conflict: Pipeline already running`.
 
-Use the bot in a private chat, because replies in a group are visible to all its members.
+## The pipeline
 
-## What the pipeline does
+The project brief does not name a data source, so I used books.toscrape.com, a site made for practising scraping.
 
-1. **Scraping:** downloads book listings from books.toscrape.com, a website made for scraping practice, and copies the files waiting in `inbox/`.
-2. **Vault sorting:** calculates a SHA-256 checksum for each file and moves it into the vault. Empty files, duplicates, invalid JSON and file types that are not allowed go to quarantine.
-3. **Report:** builds the CSV and sends it with a receipt: total records, duration, quarantined files and SHA-256.
+**Stage 1, scraping.** The bot downloads the book listings page by page. It also picks up any files in `inbox/`.
 
-One Telegram message is edited through the stages to show live progress.
+**Stage 2, vault sorting.** Every file gets a SHA-256 checksum and is moved into the vault. Empty files, duplicates, broken JSON and file types that are not allowed go to quarantine instead.
 
-The `inbox/` folder contains three faulty demo files on purpose, so a normal run reports three quarantined files.
+**Stage 3, report.** The accepted records are written to a CSV, which is sent to the admin with a receipt in the caption.
 
-To verify a downloaded report, compare the checksum in the receipt with `sha256sum report-....csv` (Linux) or `certutil -hashfile report-....csv SHA256` (Windows).
+For the bonus part, the bot edits one message as the stages progress instead of sending a new message each time.
 
-## How it works
-
-### RBAC decorator (`bot/auth.py`)
-
-`@admin_only` wraps every handler. It compares the sender's ID with `WHITELISTED_ADMINS` before the handler runs. A stranger gets the 403 reply, the handler never starts, and one line is added to `runtime/logs/security_audit.log`:
+I put three bad files in `inbox/` on purpose (a broken JSON, an empty CSV and a `.bin` file) so that the quarantine step has something to catch. This is the receipt from one of my test runs:
 
 ```
-{"timestamp_utc": "2026-12-23T10:15:00+00:00", "event": "ACCESS_DENIED", "user_id": 6666, "username": "mallory", "command": "/run_pipeline"}
+Total records: 200
+Duration: 25.3 seconds
+Quarantined files: 3
 ```
 
-### Concurrency lock (`bot/pipeline_runner.py`)
+The checksum in the caption can be compared with the downloaded file using `sha256sum` on Linux or `certutil -hashfile <file> SHA256` on Windows.
 
-An `asyncio.Lock` is held for the whole run. A second request sees that the lock is taken and gets the 409 reply at once instead of waiting in a queue. The lock is released in a `finally` block, so a failed run cannot leave the bot stuck in RUNNING.
+## How the main parts work
 
-### Why the bot stays responsive (`bot/bot_controller.py`)
+**RBAC (`bot/auth.py`).** I used a decorator, `@admin_only`, on every command and on the button handler. It checks the sender's Telegram ID against `WHITELISTED_ADMINS` before the handler runs. If the ID is not there, the handler never starts, the user gets the 403 reply, and the user ID, username, command and UTC time are written to `runtime/logs/security_audit.log`.
 
-`/run_pipeline` starts the work with `create_task` and returns immediately. Downloads use `await`, which gives control back to the event loop while waiting. Work that would block, such as hashing and moving files, runs in a separate thread with `asyncio.to_thread`.
+**Lock (`bot/pipeline_runner.py`).** The pipeline holds an `asyncio.Lock` for the whole run. Normally a second task would wait for a lock, but here that would queue another run. So I check whether the lock is taken first and send the 409 reply immediately. The lock is released in a `finally` block, so it is freed even if the run fails.
 
-### File streaming
+**Non-blocking run (`bot/bot_controller.py`).** `/run_pipeline` starts the job with `create_task` and returns, which is why `/sysinfo` still answers during a run. Hashing and moving files would block the event loop, so those run in a thread with `asyncio.to_thread`.
 
-`send_document` receives an open file with `read_file_handle=False`, so the report is uploaded in small blocks instead of being loaded into memory first. The checksum is also calculated in blocks. If the upload fails because of a timeout or connection problem, it is tried up to three times.
+**Sending the file.** The CSV is opened and passed to `send_document` with `read_file_handle=False`. This uploads it in small blocks rather than reading the whole file into memory. If the upload times out, the bot tries again, up to three times in total.
 
-### Error handling
-
-- Telegram timeouts and connection errors are logged, and the bot continues.
-- If Telegram is unreachable at start-up, the bot keeps trying to connect.
-- The bot token is removed from all log output.
+**Errors.** Telegram timeouts are logged and the bot keeps running. If Telegram can't be reached at start-up, it keeps retrying. The token is removed from all log output.
 
 ## Tests
 
@@ -113,24 +98,16 @@ An `asyncio.Lock` is held for the whole run. A second request sees that the lock
 python -m unittest
 ```
 
-The tests start the real bot against a local stand-in for Telegram, so they need no token or internet connection. They cover refused users on every command and button, the audit log, `/sysinfo` during a run, the lock, the report and its checksum, and recovery from errors.
+There are 11 tests. They run the bot against a small fake Telegram server (`tests/fake_servers.py`), so no token is needed. They cover the 403 refusals and audit log, `/sysinfo` during a run, the 409 lock, the CSV and its checksum, and recovery after errors.
 
-## Project structure
+## Folders
 
-```
-bot/
-  bot_controller.py    commands, buttons, background job, report delivery
-  auth.py              RBAC decorator and security audit log
-  pipeline_runner.py   lock and pipeline state
-  sysinfo.py           server information
-  config.py            environment variables and logging
-pipeline/
-  workflow.py          runs the three stages
-  collector.py         stage 1, scraping
-  vault.py             stage 2, checking and sorting files
-  report.py            stage 3, CSV report
-inbox/                 demo files for the vault stage
-tests/                 automated tests
-setup_env.py           creates .env
-runtime/               created while running, not in Git
-```
+- `bot/` has the commands, admin check, lock, system info and settings
+- `pipeline/` has the three stages
+- `inbox/` has the sample files for the vault stage
+- `tests/` has the tests
+- `runtime/` is created when the bot runs and holds the logs, vault, quarantine and reports (not in Git)
+
+---
+
+Faisal Ahmed, PY12

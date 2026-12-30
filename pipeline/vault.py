@@ -1,4 +1,7 @@
-"""Stage 2: check every collected file, then file it in the vault or quarantine it."""
+"""Stage 2: check every collected file, then file it in the vault or quarantine it.
+
+Author: Faisal Ahmed
+"""
 
 import hashlib
 import json
